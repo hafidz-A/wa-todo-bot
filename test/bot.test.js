@@ -4,7 +4,7 @@ import { Store } from '../src/store.js';
 import { createToolExecutor } from '../src/tools.js';
 import { parseDateTime } from '../src/time.js';
 import { renderState } from '../src/format.js';
-import { processReminders, maybeSendDigest } from '../src/scheduler.js';
+import { processReminders, maybeSendDigest, maybeSendOddEven } from '../src/scheduler.js';
 import { handleUserMessage, buildHistory } from '../src/agent.js';
 
 const TZ = 'Asia/Jakarta';
@@ -218,4 +218,28 @@ test('agent menjalankan tool lalu membalas, dan menyimpan riwayat', async () => 
     ['user', 'catat beli telur'],
     ['assistant', 'Sip, "Beli telur" sudah dicatat.'],
   ]);
+});
+
+test('pemberitahuan ganjil/genap hanya Senin–Jumat, sekali per hari', async () => {
+  const { store, setNow } = setup();
+  const sent = [];
+  const send = async (t) => sent.push(t);
+  const run = () => maybeSendOddEven({ store, send, now: store.clock(), tz: TZ, time: '05:30' });
+
+  setNow('2026-12-10T22:00:00Z'); // Jumat 11 Des 2026, 05.00 WIB: belum waktunya
+  assert.equal(await run(), false);
+  setNow('2026-12-10T22:45:00Z'); // 05.45 WIB
+  assert.equal(await run(), true);
+  assert.match(sent[0], /Jumat, 11 Desember 2026/);
+  assert.match(sent[0], /\*GANJIL\* \(11\)/);
+  assert.equal(await run(), false, 'tidak dikirim dua kali');
+
+  setNow('2026-12-11T23:00:00Z'); // Sabtu 12 Des
+  assert.equal(await run(), false);
+  setNow('2026-12-12T23:00:00Z'); // Minggu 13 Des
+  assert.equal(await run(), false);
+  setNow('2026-12-13T23:00:00Z'); // Senin 14 Des
+  assert.equal(await run(), true);
+  assert.match(sent[1], /Senin, 14 Desember 2026[\s\S]*\*GENAP\* \(14\)/);
+  assert.equal(sent.length, 2);
 });

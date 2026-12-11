@@ -1,4 +1,4 @@
-import { formatLocal, localParts, relativeText } from './time.js';
+import { formatLocal, localDay, localParts, relativeText } from './time.js';
 import { renderTaskLine } from './format.js';
 
 function parentTitle(store, parentId) {
@@ -80,6 +80,25 @@ export async function maybeSendDigest({ store, send, now, tz, digestTime }) {
   return true;
 }
 
+/** Pemberitahuan tanggal ganjil/genap setiap hari kerja (Senin–Jumat), sekali per hari. */
+export async function maybeSendOddEven({ store, send, now, tz, time }) {
+  if (!time) return false;
+  const { date, time: nowTime } = localParts(now, tz);
+  if (nowTime < time || store.getMeta('last_odd_even') === date) return false;
+  const { weekday, dayOfMonth, label } = localDay(now, tz);
+  if (weekday === 0 || weekday === 6) {
+    store.setMeta('last_odd_even', date);
+    return false;
+  }
+
+  const parity = dayOfMonth % 2 === 0 ? 'GENAP' : 'GANJIL';
+  const text = `📅 ${label}\nHari ini tanggal *${parity}* (${dayOfMonth}).`;
+  await send(text); // kalau gagal terkirim, dicoba lagi di putaran berikutnya
+  store.setMeta('last_odd_even', date);
+  store.addMessage('assistant', text);
+  return true;
+}
+
 export function startScheduler({ store, send, config, isReady = () => true, log = console, intervalMs = 20000 }) {
   let running = false;
   const tick = async () => {
@@ -88,6 +107,7 @@ export function startScheduler({ store, send, config, isReady = () => true, log 
     const now = new Date();
     try {
       await processReminders({ store, send, now, tz: config.timezone });
+      await maybeSendOddEven({ store, send, now, tz: config.timezone, time: config.oddEvenTime });
       await maybeSendDigest({ store, send, now, tz: config.timezone, digestTime: config.digestTime });
       const cutoff = new Date(now.getTime() - config.trashDays * 86400000).toISOString();
       store.purgeTrash(cutoff);

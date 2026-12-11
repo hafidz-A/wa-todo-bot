@@ -85,6 +85,14 @@ export function localParts(date, tz) {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
+/** Hari (0 = Minggu … 6 = Sabtu), tanggal, dan nama hari di zona waktu `tz`. */
+export function localDay(date, tz) {
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(date);
+  const dayOfMonth = Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, day: 'numeric' }).format(date));
+  const label = new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  return { weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday), dayOfMonth, label };
+}
+
 /** Teks durasi relatif: "3 jam lagi", "lewat 20 menit". */
 export function relativeText(target, now) {
   const diff = target.getTime() - now.getTime();

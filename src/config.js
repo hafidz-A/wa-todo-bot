@@ -19,6 +19,8 @@ export function loadConfig(env = process.env) {
     trashDays: Number(env.TRASH_DAYS || 7),
     // Jam rekap pagi (HH:MM, zona waktu di atas). Kosongkan untuk mematikan.
     digestTime: env.DIGEST_TIME ?? '07:00',
+    // Jam pemberitahuan tanggal ganjil/genap (Senin–Jumat). Kosongkan untuk mematikan.
+    oddEvenTime: env.ODD_EVEN_TIME ?? '05:30',
     // Pengingat otomatis untuk tugas berdeadline, dalam menit sebelum deadline
     defaultReminderOffsets: (env.DEFAULT_REMINDERS || '1440,180,30,0')
       .split(',')
