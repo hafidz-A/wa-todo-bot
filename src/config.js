@@ -20,7 +20,7 @@ export function loadConfig(env = process.env) {
     // Jam rekap pagi (HH:MM, zona waktu di atas). Kosongkan untuk mematikan.
     digestTime: env.DIGEST_TIME ?? '07:00',
     // Jam pemberitahuan tanggal ganjil/genap (Senin–Jumat), dipisah koma. Kosongkan untuk mematikan.
-    oddEvenTimes: (env.ODD_EVEN_TIMES ?? '06:30,15:30').split(',').map((s) => s.trim()).filter(Boolean),
+    oddEvenTimes: (env.ODD_EVEN_TIMES ?? '06:00,15:30').split(',').map((s) => s.trim()).filter(Boolean),
     // Jam berlakunya aturan ganjil-genap, ditampilkan di pesan
     oddEvenWindows: (env.ODD_EVEN_WINDOWS ?? '06:00-10:00,16:00-21:00')
       .split(',')

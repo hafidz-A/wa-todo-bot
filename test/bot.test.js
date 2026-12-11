@@ -220,20 +220,20 @@ test('agent menjalankan tool lalu membalas, dan menyimpan riwayat', async () => 
   ]);
 });
 
-test('pemberitahuan ganjil/genap jam 06.30 dan 15.30, hanya Senin–Jumat', async () => {
+test('pemberitahuan ganjil/genap jam 06.00 dan 15.30, hanya Senin–Jumat', async () => {
   const { store, setNow } = setup();
   const sent = [];
   const send = async (t) => sent.push(t);
   const windows = [['06:00', '10:00'], ['16:00', '21:00']];
-  const run = () => maybeSendOddEven({ store, send, now: store.clock(), tz: TZ, times: ['06:30', '15:30'], windows });
+  const run = () => maybeSendOddEven({ store, send, now: store.clock(), tz: TZ, times: ['06:00', '15:30'], windows });
 
-  setNow('2026-12-10T23:00:00Z'); // Jumat 11 Des 2026, 06.00 WIB: belum waktunya
+  setNow('2026-12-10T22:59:00Z'); // Jumat 11 Des 2026, 05.59 WIB: belum waktunya
   assert.equal(await run(), 0);
-  setNow('2026-12-10T23:30:00Z'); // 06.30 WIB
+  setNow('2026-12-10T23:00:00Z'); // 06.00 WIB
   assert.equal(await run(), 1);
   assert.match(sent[0], /Jumat, 11 Desember 2026/);
   assert.match(sent[0], /\*GANJIL\* \(11\), yang boleh lewat kendaraan berpelat \*ganjil\*/);
-  assert.match(sent[0], /06\.00–10\.00 \(sedang berlaku\)/);
+  assert.match(sent[0], /06\.00–10\.00 \(mulai sekarang\)/);
   assert.match(sent[0], /16\.00–21\.00 \(mulai 10 jam lagi\)/);
   assert.equal(await run(), 0, 'tidak dikirim dua kali');
 
@@ -242,11 +242,11 @@ test('pemberitahuan ganjil/genap jam 06.30 dan 15.30, hanya Senin–Jumat', asyn
   assert.match(sent[1], /06\.00–10\.00 \(sudah selesai\)/);
   assert.match(sent[1], /16\.00–21\.00 \(mulai 30 menit lagi\)/);
 
-  setNow('2026-12-11T23:30:00Z'); // Sabtu 12 Des 06.30
+  setNow('2026-12-11T23:00:00Z'); // Sabtu 12 Des 06.00
   assert.equal(await run(), 0);
-  setNow('2026-12-12T23:30:00Z'); // Minggu 13 Des 06.30
+  setNow('2026-12-12T23:00:00Z'); // Minggu 13 Des 06.00
   assert.equal(await run(), 0);
-  setNow('2026-12-13T23:31:00Z'); // Senin 14 Des 06.31
+  setNow('2026-12-13T23:01:00Z'); // Senin 14 Des 06.01
   assert.equal(await run(), 1);
   assert.match(sent[2], /Senin, 14 Desember 2026[\s\S]*\*GENAP\* \(14\)/);
 });
@@ -254,7 +254,7 @@ test('pemberitahuan ganjil/genap jam 06.30 dan 15.30, hanya Senin–Jumat', asyn
 test('pemberitahuan yang telat lebih dari 2 jam (bot sempat mati) dilewati', async () => {
   const { store, setNow } = setup();
   const sent = [];
-  setNow('2026-12-11T06:00:00Z'); // Jumat 13.00 WIB: slot 06.30 sudah lewat jauh, 15.30 belum
-  const n = await maybeSendOddEven({ store, send: async (t) => sent.push(t), now: store.clock(), tz: TZ, times: ['06:30', '15:30'], windows: [] });
+  setNow('2026-12-11T06:00:00Z'); // Jumat 13.00 WIB: slot 06.00 sudah lewat jauh, 15.30 belum
+  const n = await maybeSendOddEven({ store, send: async (t) => sent.push(t), now: store.clock(), tz: TZ, times: ['06:00', '15:30'], windows: [] });
   assert.equal(n, 0);
 });

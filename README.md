@@ -11,7 +11,7 @@ Otaknya Claude Sonnet, koneksi WhatsApp lewat Baileys, data disimpan di SQLite.
 - **Pengingat otomatis** untuk tugas berdeadline: 1 hari, 3 jam, 30 menit sebelumnya, dan saat deadline.
   Bisa diatur sendiri ("ingetin jam 8 malam", "ga usah diingetin").
 - **Rekap pagi** (default 07.00) berisi tugas yang lewat deadline dan yang jatuh tempo hari ini.
-- **Info ganjil/genap** setiap Senin–Jumat jam 06.30 dan 15.30: tanggal hari ini ganjil atau genap, plus jam berlakunya (06.00–10.00 dan 16.00–21.00). Diatur lewat `ODD_EVEN_TIMES` dan `ODD_EVEN_WINDOWS`.
+- **Info ganjil/genap** setiap Senin–Jumat jam 06.00 dan 15.30: tanggal hari ini ganjil atau genap, plus jam berlakunya (06.00–10.00 dan 16.00–21.00). Diatur lewat `ODD_EVEN_TIMES` dan `ODD_EVEN_WINDOWS`.
 - **Tempat sampah dan undo.** Yang dihapus bisa dikembalikan selama 7 hari ("balikin yang tadi").
   Menghapus daftar yang ada isinya selalu minta konfirmasi dulu.
 - **Ingat konteks obrolan.** "yang tadi", "itu juga", dan balasan ke pesan tertentu dipahami.

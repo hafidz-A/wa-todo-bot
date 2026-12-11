@@ -105,7 +105,8 @@ export function oddEvenText(now, tz, windows) {
     if (nowMin < s) {
       const diff = s - nowMin;
       status = `mulai ${diff < 60 ? `${diff} menit` : `${Math.round(diff / 60)} jam`} lagi`;
-    } else if (nowMin < e) status = 'sedang berlaku';
+    } else if (nowMin === s) status = 'mulai sekarang';
+    else if (nowMin < e) status = 'sedang berlaku';
     else status = 'sudah selesai';
     lines.push(`• ${dotted(start)}–${dotted(end)} (${status})`);
   }
