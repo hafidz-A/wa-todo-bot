@@ -24,10 +24,10 @@ dan memakai Claude **Sonnet** (bukan Haiku).
   set_reminders, remember_preference, forget_preference.
 - Hapus = tempat sampah 7 hari, bisa di-undo. Menghapus item yang punya isi atau lebih dari 3 item wajib konfirmasi,
   dan konfirmasi hanya sah kalau datang dari pesan pengguna berikutnya.
-- Info "hari ini tanggal GANJIL/GENAP" setiap Senin–Jumat jam 05.30 (`ODD_EVEN_TIME`, tanpa cek hari libur).
+- Info ganjil/genap Senin–Jumat jam 06.30 dan 15.30, berisi jam berlakunya 06.00–10.00 dan 16.00–21.00 (`ODD_EVEN_TIMES`, `ODD_EVEN_WINDOWS`). Tanpa cek hari libur, sesuai permintaan pemilik.
 - Pengingat otomatis H-1, 3 jam, 30 menit, dan saat deadline. Rekap pagi jam 07.00. Pengingat masuk riwayat,
   jadi balasan "udah" langsung dipahami.
-- Mode uji tanpa WhatsApp: `npm run chat`. Tes: `npm test` (12 tes lulus, termasuk kasus "yang i dihapus").
+- Mode uji tanpa WhatsApp: `npm run chat`. Tes: `npm test` (14 tes lulus, termasuk kasus "yang i dihapus").
 - `src/check.js` untuk mengecek API key dan model. `node src/index.js --login` hanya untuk login WhatsApp.
 
 ## Pemasangan di VPS

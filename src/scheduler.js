@@ -80,23 +80,60 @@ export async function maybeSendDigest({ store, send, now, tz, digestTime }) {
   return true;
 }
 
-/** Pemberitahuan tanggal ganjil/genap setiap hari kerja (Senin–Jumat), sekali per hari. */
-export async function maybeSendOddEven({ store, send, now, tz, time }) {
-  if (!time) return false;
-  const { date, time: nowTime } = localParts(now, tz);
-  if (nowTime < time || store.getMeta('last_odd_even') === date) return false;
-  const { weekday, dayOfMonth, label } = localDay(now, tz);
-  if (weekday === 0 || weekday === 6) {
-    store.setMeta('last_odd_even', date);
-    return false;
-  }
+const toMinutes = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+const dotted = (hhmm) => hhmm.replace(':', '.');
+const SLOT_GRACE_MINUTES = 120; // kalau bot sempat mati lebih lama dari ini, pemberitahuan dilewati
 
+/** Isi pesan ganjil/genap, lengkap dengan jam berlakunya. */
+export function oddEvenText(now, tz, windows) {
+  const { dayOfMonth, label } = localDay(now, tz);
   const parity = dayOfMonth % 2 === 0 ? 'GENAP' : 'GANJIL';
-  const text = `📅 ${label}\nHari ini tanggal *${parity}* (${dayOfMonth}).`;
-  await send(text); // kalau gagal terkirim, dicoba lagi di putaran berikutnya
-  store.setMeta('last_odd_even', date);
-  store.addMessage('assistant', text);
-  return true;
+  const nowMin = toMinutes(localParts(now, tz).time);
+  const lines = [
+    `📅 ${label}`,
+    `Hari ini tanggal *${parity}* (${dayOfMonth}), yang boleh lewat kendaraan berpelat *${parity.toLowerCase()}*.`,
+    '',
+    '🕕 Ganjil-genap berlaku:',
+  ];
+  for (const [start, end] of windows) {
+    const s = toMinutes(start);
+    const e = toMinutes(end);
+    let status;
+    if (nowMin < s) {
+      const diff = s - nowMin;
+      status = `mulai ${diff < 60 ? `${diff} menit` : `${Math.round(diff / 60)} jam`} lagi`;
+    } else if (nowMin < e) status = 'sedang berlaku';
+    else status = 'sudah selesai';
+    lines.push(`• ${dotted(start)}–${dotted(end)} (${status})`);
+  }
+  return lines.join('\n');
+}
+
+/** Pemberitahuan tanggal ganjil/genap di jam-jam tertentu setiap hari kerja (Senin–Jumat). */
+export async function maybeSendOddEven({ store, send, now, tz, times, windows }) {
+  if (!times?.length) return 0;
+  const { date, time: nowTime } = localParts(now, tz);
+  const { weekday } = localDay(now, tz);
+  if (weekday === 0 || weekday === 6) return 0;
+
+  let sent = 0;
+  for (const slot of times) {
+    const key = `last_odd_even_${slot}`;
+    if (nowTime < slot || store.getMeta(key) === date) continue;
+    if (toMinutes(nowTime) - toMinutes(slot) > SLOT_GRACE_MINUTES) {
+      store.setMeta(key, date);
+      continue;
+    }
+    const text = oddEvenText(now, tz, windows);
+    await send(text); // kalau gagal terkirim, dicoba lagi di putaran berikutnya
+    store.setMeta(key, date);
+    store.addMessage('assistant', text);
+    sent += 1;
+  }
+  return sent;
 }
 
 export function startScheduler({ store, send, config, isReady = () => true, log = console, intervalMs = 20000 }) {
@@ -107,7 +144,7 @@ export function startScheduler({ store, send, config, isReady = () => true, log 
     const now = new Date();
     try {
       await processReminders({ store, send, now, tz: config.timezone });
-      await maybeSendOddEven({ store, send, now, tz: config.timezone, time: config.oddEvenTime });
+      await maybeSendOddEven({ store, send, now, tz: config.timezone, times: config.oddEvenTimes, windows: config.oddEvenWindows });
       await maybeSendDigest({ store, send, now, tz: config.timezone, digestTime: config.digestTime });
       const cutoff = new Date(now.getTime() - config.trashDays * 86400000).toISOString();
       store.purgeTrash(cutoff);
